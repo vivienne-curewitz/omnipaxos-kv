@@ -47,6 +47,16 @@ impl OmniPaxosServer {
         }
     }
 
+    // Dom.putEarly(msg) {
+    //     dom.early_buffer.put(sg.command)
+    //     timeout_period = msg.deadline - my_sim_clock.time
+    //     setTimeoout(timeoutperiod + systemtime)
+    // }
+    // new thread(Dom.checkNext() => {
+    // get next
+    // if next .deadline <= now
+    // pop
+    //})
     pub async fn run(&mut self) {
         // Save config to output file
         self.save_output().expect("Failed to write to file");
@@ -69,6 +79,7 @@ impl OmniPaxosServer {
                 _ = self.network.client_messages.recv_many(&mut client_msg_buf, NETWORK_BATCH_SIZE) => {
                     self.handle_client_messages(&mut client_msg_buf).await;
                 },
+                // DOM release tick
             }
         }
     }
@@ -160,6 +171,9 @@ impl OmniPaxosServer {
         for (from, message) in messages.drain(..) {
             match message {
                 ClientMessage::Append(command_id, kv_command) => {
+                    // set deadline
+                    // broadcast
+                    // just it put in my messages queue
                     self.append_to_log(from, command_id, kv_command)
                 }
             }
@@ -175,7 +189,15 @@ impl OmniPaxosServer {
         for (from, message) in messages.drain(..) {
             trace!("{}: Received {message:?}", self.id);
             match message {
+                // add to early or late buffer
+                // if early send response
+                // if leader, and late, instead fix deadline and do early buffer plus reconciliation
+                // this should be the DOM??
+                // if leader, omnipaxos.append(msg)
                 ClusterMessage::OmniPaxosMessage(m) => {
+                    // this is now a sync message
+                    // in handle decided, resolve fast path log against omnipaxos log
+                    // normally, do nothing
                     self.omnipaxos.handle_incoming(m);
                     self.handle_decided_entries();
                 }
@@ -184,6 +206,8 @@ impl OmniPaxosServer {
                     received_start_signal = true;
                     self.send_client_start_signals(start_time);
                 }
+                // reconcile msg here
+                // figure out which one is wrong and fix your log
             }
         }
         self.send_outgoing_msgs();
