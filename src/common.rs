@@ -1,6 +1,7 @@
 pub mod messages {
     use omnipaxos::{messages::Message as OmniPaxosMessage, util::NodeId};
     use serde::{Deserialize, Serialize};
+    use std::cmp::Ordering;
 
     use super::{
         kv::{Command, CommandId, KVCommand},
@@ -17,7 +18,52 @@ pub mod messages {
     pub enum ClusterMessage {
         OmniPaxosMessage(OmniPaxosMessage<Command>),
         LeaderStartSignal(Timestamp),
+        // new message for DOM - timestamp + duration is deadline
+        NezhaMessage(OmniPaxosMessage<Command>, Timestamp, std::time::Duration)
     }
+
+
+    // for sending DOM 
+    // OmniPaxosKV uses i64 for its timestamps, so we will do the same
+    pub struct NezhaCommand {
+        pub msg: OmniPaxosMessage<Command>,
+        pub request_id: i64,
+        pub client_id: i64,
+        send_time: Timestamp,
+        timeout: i64,
+    }
+
+    impl NezhaCommand {
+        pub fn deadline(&self) -> i64 {
+            self.send_time + self.timeout
+        }
+
+        pub fn id(&self) -> (i64, i64) {
+            (self.client_id, self.request_id)
+        }
+    }
+
+    impl PartialEq for NezhaCommand {
+        fn eq(&self, other: &Self) -> bool {
+            (self.send_time + self.timeout) == (other.send_time + other.timeout)
+        }
+    }
+
+    impl Eq for NezhaCommand {}
+
+    impl Ord for NezhaCommand {
+        fn cmp(&self, other: &Self) -> Ordering {
+            // should order lowest to highest??
+            other.deadline().cmp(&self.deadline())
+        }
+    }
+
+    impl PartialOrd for NezhaCommand {
+        fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+            Some(self.cmp(other))
+        }
+    }
+    // end Nezha stuff
 
     #[derive(Clone, Debug, Serialize, Deserialize)]
     pub enum ClientMessage {

@@ -24,6 +24,8 @@ pub struct OmniPaxosServer {
     omnipaxos_msg_buffer: Vec<Message<Command>>,
     config: OmniPaxosKVConfig,
     peers: Vec<NodeId>,
+    // DOM module here -- delegate for easier separation
+    // dom: DOM
 }
 
 impl OmniPaxosServer {
@@ -194,6 +196,10 @@ impl OmniPaxosServer {
                 // if leader, and late, instead fix deadline and do early buffer plus reconciliation
                 // this should be the DOM??
                 // if leader, omnipaxos.append(msg)
+                ClusterMessage::NezhaMessage(m, send_time, deadline) => {
+                    info!(target: "omnipaxos_kv", "Received Nezha Message {send_time:?}, {deadline:?}");
+                }
+                // old Stuff
                 ClusterMessage::OmniPaxosMessage(m) => {
                     // this is now a sync message
                     // in handle decided, resolve fast path log against omnipaxos log
