@@ -27,6 +27,3 @@ path = "src/client/main.rs"
 name = "server"
 path = "src/server/main.rs"
 
-[[bin]]
-name = "clock"
-path = "src/simulated_clock/main.rs"
