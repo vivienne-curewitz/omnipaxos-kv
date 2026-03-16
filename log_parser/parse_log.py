@@ -2,7 +2,12 @@ import re
 from datetime import datetime
 import matplotlib.pyplot as plt
 import networkx as nx
+from enum import Enum
 
+
+class PATH(Enum):
+    FAST = 1
+    SLOW = 2
 
 def parse_file(filename):
     # Parse the log file and build the timeline map
@@ -163,19 +168,27 @@ def find_match_event(events: list[dict]):
             print(event)
             break
 
-def calc_latency(revents: list[dict]):
+def calc_latency(revents: list[dict]) -> tuple[float, Enum]:
     start = None
     end = None
+    type = None
     for ev in revents:
         if "info" in ev.keys():
-            if "FAST_PROPOSE" in ev["info"]:
+            if "FAST_PROPOSE" in ev["info"] and start is None:
                 start = ev
-            elif "[SEND][DECIDE]" in ev["info"]:
+            elif "[FAST_ACCEPTED][QUORUM]" in ev["info"]:
                 end = ev
+                type = PATH.FAST
+            elif "[LEADER][SLOW_PATH]" in ev ["info"] and start is None:
+                end = ev
+                type = PATH.SLOW
+            elif "[SEND][DECIDE]" in ev["info"] and end is None:
+                end = ev
+                type = PATH.SLOW
     if start is None or end is None:
-        return None
+        return None, None
     latency = (end["timestamp"].timestamp() - start["timestamp"].timestamp())*1000
-    return latency
+    return latency, type
 
 def has_proposal(revents: list[dict]):
     for ev in revents:
@@ -187,14 +200,19 @@ def has_proposal(revents: list[dict]):
 def get_proposals_and_mean_latency(revents: list[list[dict]]) -> tuple[int, int]:
     prop_count = 0
     latencies = []
+    paths = []
     for prop in revents:
         if has_proposal(prop):
             prop_count += 1
-            latency = calc_latency(prop)
+            latency, type = calc_latency(prop)
             if latency is not None:
                 latencies.append(latency)
+                paths.append(type)
     mean_latency = sum(latencies)/len(latencies)
+    fast_comps = sum([1 for x in paths if x == PATH.FAST])
+    slow_comps = sum([1 for x in paths if x == PATH.SLOW])
     print(f"{prop_count} Proposals with mean latency of {mean_latency} over {len(latencies)} completed events")
+    print(f"{fast_comps} Fast Path Completions :: {slow_comps} Slow Path Completions")
     return prop_count, mean_latency
 
 if __name__ == "__main__":
@@ -205,7 +223,8 @@ if __name__ == "__main__":
     # line = f"s1  | {esc}[31m[P1 Fol/Acc]{esc}[0m Mar 15 12:12:38.653 INFO  [INFO][FAST_PATH][BUFFER] releasing request=12702945265148441474 coordinator=2 deadline=1773576757663324"
     # event = parse_line(line)
     # print(event)
-    filename = "log_parser/log_basic_test.log"
+    # filename = "log_parser/log_basic_test.log"
+    filename = "log_parser/logs_120.log"
     events = get_all_events(filename)
     # find_match_event(events)
     event_data = sort_events(events)

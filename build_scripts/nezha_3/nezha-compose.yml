@@ -11,7 +11,7 @@ x-common-variables: &common-server-variables
 
 services:
   s1:
-    image: nezha_paxos:1.0.1
+    image: nezha_paxos:1.2.0
     build:
       context: ./..
       dockerfile: server.dockerfile
@@ -23,7 +23,7 @@ services:
       - ./cluster-config.toml:/app/cluster-config.toml
       - ./logs/:/app/logs/
   s2:
-    image: nezha_paxos:1.0.1
+    image: nezha_paxos:1.2.0
     container_name: s2
     environment:
       <<: *common-server-variables
@@ -32,7 +32,7 @@ services:
       - ./cluster-config.toml:/app/cluster-config.toml
       - ./logs/:/app/logs/
   s3:
-    image: nezha_paxos:1.0.1
+    image: nezha_paxos:1.2.0
     container_name: s3
     environment:
       <<: *common-server-variables
